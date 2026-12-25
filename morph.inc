@@ -76,6 +76,19 @@ void Film::render(double T){
    double r=sin(pi*z)*rand1(i*19);
    if(i%12==0)flare(p,23*r,233,t*.57);else disc(p,2.4*r,205);
  }
+ // Restore the original glass dial as the radial ribs flatten.
+ double glass=0;
+ for(auto k:keys)if(k.shape==0)
+   glass=max(glass,smooth((1.54-abs(t-k.t))/.85));
+ if(t<3.32)glass=1;
+ if(glass>0){
+   auto base=pix;
+   dial();
+   for(int j=0;j<N;j++){
+     pix[j]=round(mix(base[j],pix[j],glass));
+     if(glass>.01)depthMap[j]=0;
+   }
+ }
  shafts();
  double text=0;
  for(int j=max(0,idx-1);j<=min(idx+1,int(score.size())-2);j++)if(score[j].s!="-")

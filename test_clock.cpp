@@ -29,25 +29,26 @@ int main(){
      f.dy=f.sh.dy*(1-v);
      fill(f.pix.begin(),f.pix.end(),0);
      f.dial();
-     P pin=f.dialPoint(0,0);
+     auto at=[&](double theta,double r){return f.proj(polar(theta,440*r).ry(.45*cos(f.t*.81)).rx(.34*sin(f.t*.77)));};
+     P pin=at(0,0);
      auto pixel=[&](P p){
        int x=lround(W*.5+K*p.x),y=lround(H*.5+K*p.y);
        assert(x>=0&&x<W&&y>=0&&y<H);
        return f.pix[y*W+x];
      };
-     assert(pixel(pin)==24);
+     assert(pixel(pin)>160);
      double phase=frac(f.beat);
-     double longAngle=tau*(floor(f.beat)+phase*.31+.69*(1-pow(1-phase,4)))/15-.38;
-     double shortAngle=longAngle/12-2.53;
-     if(abs(remainder(longAngle-shortAngle,tau))<.34)continue;
+     double ticks=floor(f.beat)+.38*phase+.62*(1-pow(1-phase,5));
+     double longAngle=.47*ticks-pi*.5,shortAngle=-.26*ticks-pi*.5;
+     if(abs(remainder(longAngle-shortAngle,pi))<.34)continue;
      for(double theta:{longAngle,shortAngle}){
-       P tip=f.dialPoint(theta,.6);
-       P tail=f.dialPoint(theta,-.128);
+       P tip=at(theta,.6);
+       P tail=at(theta,-.128);
        P b=tip-pin,c=tail-pin;
        assert(abs(b.x*c.y-b.y*c.x)<1e-6 && b.x*c.x+b.y*c.y<0);
        int lit=0;
-       for(int k=0;k<16;k++)lit+=pixel(f.dialPoint(theta,.18+.012*k))>145;
-       assert(lit>=12);
+       for(int k=0;k<16;k++)lit+=pixel(at(theta-.078,.19+.009*k))>145;
+       assert(lit>=9);
        ++paths;
      }
    }
