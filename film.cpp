@@ -373,12 +373,33 @@ void Film::type(){
  sx+=vel*f*153;sy+=f*63*dir;
  if(!duet&&st!=6&&st!=10){sx+=33*sin(travel*1.92+idx);sy+=26*travel*vel;}
  if(st==6){sc*=.98-.08*travel;angle+=.11*travel;}
- auto xyz=[&](double x,double y){
-   auto p=P{x,y}.ry(yaw).rz(angle);
-   return P{sx,sy}+p*(sc*1650/max(750.,1650+p.z));
+ // Place the phrase on a curved surface in the same camera space as the set.
+ // Counter-roll and compensate part of the dolly in the reading zone.
+ const bool tunnel=env==1||env==4, cityView=env==0||env==6;
+ const double cam=atan2(sin(roll),cos(roll));
+ const double tilt=duet?.01:.125*sin(cam)+.046*sin(2*cam);
+ const double depth=duet?0:560*enter-375*out-86*travel;
+ const double rootZ=1250*(pow(zoom,.81)-1)+depth*zoom;
+ const double bendAxis=cityView?.03:tunnel?.14:.21;
+ const double arc=(duet?0:bendAxis)*(idx%2?1:-1);
+ const double pitch=duet?0:.145*cos(t*.93)+.27*(enter-out);
+ const double aim=duet?0:.24*sin(t*.94+sh.t*.47)+.24*travel;
+ const bool wideTilt=st==6||st==8||c.s=="sweater|sleeves"||c.s=="We lived in|a cage,";
+ const bool threaded=!cityView&&(obj==1||obj==4||obj==6||obj==8||st==6);
+ const double size=(wideTilt?.887:1.)*sc*(duet?.99:st==10?.94:.914)*clamp(pow(zoom,-.1),.91,1.1);
+ if(!duet&&st!=10)sy-=dbl?34:15;
+ const P baseAnchor=P{sx*.79-dx*(duet?.96:.76),sy-dy*(duet?.98:.79),0}.rz(-roll);
+ double lineZ=0;
+ auto world=[&](double x,double y,double back=0.){
+   double bow=x*x/660.;
+   P local=P{x,y+arc*(bow-152),lineZ+back+bow*(tunnel?.17:.25)}
+       .ry(yaw*.57+aim).rx(pitch).rz(angle*.67+tilt-roll);
+   return baseAnchor+P{0,0,rootZ}+local*size;
  };
+ auto xyz=[&](double x,double y){return proj(world(x,y));};
  for(int row=0;row<1+dbl;row++){
   bool sub=dbl&&!row;
+  lineZ=duet?0:sub?88+45*travel:18-19*travel;
   string txt=sub?c.s.substr(0,pos):dbl?c.s.substr(pos+1):c.s;
   int ft=sub?(st==9||st==2||st==7?3:2):(st==2||st==7?1:0);
   if(ft!=1&&ft!=3)for(char &ch:txt)if(ch>='a'&&ch<='z')ch-=32;
@@ -399,6 +420,18 @@ void Film::type(){
   if(!sub&&ft==1)base+=21;
   double progression=el/dur;
   double x0=-span*xs*.5;
+  if(sub)base-=18;
+  if(threaded&&!sub&&st!=10&&!duet){
+    // An orbit threaded through the type, with its far half behind the face.
+    double radius=span*xs*.5+98;
+    for(int j=0;j<88;j++){
+      auto point=[&](int n){
+        double a=n*pi/88;
+        return proj(world(-radius*cos(a),base-ys*cap*.5-128*sin(a),231*sin(a)));
+      };
+      line(point(j),point(j+1),1.6,j%8==0?225:145);
+    }
+  }
   if(dbl&&!duet){x0+=(sub?-1:1)*vel*travel*27;base+=travel*(sub?16:-11);}
   if(!sub&&st!=7&&st!=10&&idx%3!=0){
     double x=span*.5*xs;
@@ -440,6 +473,9 @@ void Film::type(){
    double wr=1-(1-ap*end)*.54,hr=1+.38*abs(jmp);
    double extra=.033*bend+(st==8?.061*sin(i*3+t*4):0)+jmp*.15;
    auto center=xyz(x,y);
+   auto rear=proj(world(x,y,36));
+   double lit=sin((x/510.+progression*2.6+roll)*pi);
+   double edgeGlow=sat(1.-abs(lit)*3.);
    P X=(xyz(x+1,y)-center).rz(extra)*(xs*wr*K),Y=(xyz(x,y+1)-center).rz(extra)*(ys*hr*K);
    if(st==1||st==9||st==6)Y=Y-X*(.11*ys/xs);
    double det=X.x*Y.y-X.y*Y.x;
@@ -452,6 +488,26 @@ void Film::type(){
    int y1=max(0,int(top+min(0.,ey)+min(0.,fy))),y2=min(H,int(top+max(0.,ey)+max(0.,fy)+1));
    int du=int(65536*Y.y/det),dv=int(-65536*X.y/det);
    bool outline=(st==3||(st==8&&i==0&&idx%2==0))&&!sub;
+   // Extrude along the projected local normal. The light travels over the bevel.
+   if(!sub&&ft==0&&opacity>.35){
+     for(int slice=4;slice>=1;slice--){
+       int ox=lround((rear.x-center.x)*K*slice/4.);
+       int oy=lround((rear.y-center.y)*K*slice/4.);
+       int tone=slice==4?int(161+55*lit):slice==1?88:27;
+       for(int py=max(y1,-oy);py<min(y2,H-oy);py+=2){
+         int left=max(x1,-ox),right=min(x2,W-ox);
+         int tx=int(65536*(gx+((left-mx)*Y.y-(py-my)*Y.x)/det));
+         int ty=int(65536*(gy+((py-my)*X.x-(left-mx)*X.y)/det));
+         for(int px=left;px<right;px++,tx+=du,ty+=dv){
+           int xx=tx>>16,yy=ty>>16;
+           if(unsigned(xx)>=unsigned(g.w)||unsigned(yy)>=unsigned(g.h)||g.d[xx+yy*g.w]<82)continue;
+           int at=(py+oy)*W+px+ox;
+           pix[at]=tone;
+           if(py+oy+1<H)pix[at+W]=tone;
+         }
+       }
+     }
+   }
    double fade=min(1.,sqrt(abs(det)));
    for(int py=y1;py<y2;py++){
     int tx=int(65536*(gx+((x1-mx)*Y.y-(py-my)*Y.x)/det)),ty=int(65536*(gy+((py-my)*X.x-(x1-mx)*X.y)/det));
@@ -465,6 +521,8 @@ void Film::type(){
      else if(!sub&&st!=7&&st!=2){
       int ink=sky[((px+shot*193)&2047)+2048*((py+idx*64)&2047)];
       face=clamp(261-(yy*28/g.h)-max(0,ink-174)/2,188,255);
+      face=clamp(int(face-20+16*lit+42*edgeGlow+16*cos(yy*.032+roll)),154,255);
+      if(a<149)face=a<137?252:131;
       if(ink>215&&hash1(px+py*W+idx*33)%11<2)face=54;
      }
      if(!outline&&a>=130&&st!=7){
@@ -475,6 +533,22 @@ void Film::type(){
      auto& dest=pix[py*W+px];dest+=((face-dest)*alpha)>>8;
     }
    }
+  }
+  if(threaded&&!sub&&!duet&&st!=10){
+    double radius=span*xs*.5+98;
+    auto front=[&](double a){
+      return proj(world(radius*cos(a),base-ys*cap*.5+(ys*cap*.59+29)*sin(a),-184*sin(a)));
+    };
+    for(int j=0;j<100;j++){
+      double a=j*pi/100;
+      line(front(a),front(a+pi/100),1.3+sin(a),j%12?194:242);
+    }
+    auto spark=front(pi*(.5+.47*travel*dir));
+    flare(spark,32+18*kick,255,roll);
+    for(int d:{-1,1}){
+      auto a=front(pi*(.5+d*.42));
+      disc(a,6,247);circle(a,12,1,212);
+    }
   }
  }
 }
@@ -616,12 +690,22 @@ void Film::render(double T){
    int yy=int((j-H*.5)*650./H);U* r=&pix[j*W];
    for(int i=0;i<W;i++){
     int xx=int((i-W*(.5+cx*.5))*494./W);
-    int l=clamp(159-((xx*xx+yy*yy)>>9),0,145);
+    int l=clamp(132-((xx*xx+yy*yy)>>9),0,131);
     r[i]=r[i]*(256-l)>>8;
    }
   }
   if(t>=122.38&&t<123.09){idx--;type();idx++;}
   type();
+  // A foreground flight crosses the edge of the letters on the release.
+  auto &cue=score[idx];
+  double p=(t-cue.t)/cue.dur;
+  if((obj==3||obj==7||obj==8)&&p>.56&&cue.dur>1.1&&cue.style!=10){
+    double q=(p-.56)/.44, side=idx%2?1:-1;
+    P target{side*(1120-1230*q),485-356*q,0};
+    double z=-200-573*q;
+    auto center=(target-P{dx,dy}).rz(-roll)*((1250+z)/(1250*zoom));
+    moth(center+P{0,0,z},(43+49*q)/zoom,.62*side-roll,.35+.57*sin(t*9));
+  }
  }
  post();
 }

@@ -1,4 +1,4 @@
-# 123 · Dream II
+# 123 · Dream III
 
 Engine dựng motion graphics C++17 cho bản thu dài 3 phút 33 giây. Mỗi khung hình được tính theo thời gian tuyệt đối. FFmpeg ghép nhạc từ MP3 trên máy bạn.
 
@@ -20,3 +20,11 @@ Chạy `bash render.sh` để xuất toàn bài ra export.mp4 ở 1920 × 1080, 
 - lyrics.txt ghi giây, kiểu chữ từ 0 đến 10 và nội dung. Dấu | chia dòng và dấu - dành cho khoảng không lời. Hỗ trợ ASCII in được và Å, å. Giữ mốc 0 và 214 ở hai đầu.
 - 123.lrc chứa 57 dòng lời. Chạy `python3 timing.py` để tái tạo 123.lrc và lyrics.txt từ score.txt cùng các mốc chia cụm. Thao tác này ghi đè hai tệp.
 - Mỗi thư mục phông trong fonts có giấy phép SIL OFL riêng.
+
+## Chữ trong không gian 3D
+
+Trong film.cpp, Film::type đặt chữ trên mặt cong theo từng cảnh. Hàm world biến đổi tọa độ từng ký tự trước khi Film::proj chiếu chúng qua cùng máy quay với vật thể. Hai dòng nằm ở hai độ sâu khác nhau. Vòng sáng đi phía sau rồi vòng ra trước chữ ở các cảnh có quỹ đạo. Bướm bay qua tiền cảnh khi câu chữ đi ra.
+
+- Chỉnh độ cong bằng bendAxis, độ sâu từng dòng bằng lineZ và biên độ tiến lùi bằng depth.
+- Chỉnh độ dày giả lập bằng khoảng cách từ mặt chữ đến rear. Nét chữ dùng ảnh khoảng cách có dấu và các lớp chiếu lệch, không cần mô hình 3D bên ngoài.
+- Để xem thử các góc máy và đoạn đếm, chạy `bash render.sh "123 (the longest dream).mp3" 1280 60 60 77 depth.mp4`.
