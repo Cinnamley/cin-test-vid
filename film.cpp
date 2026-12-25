@@ -56,6 +56,7 @@ struct Film{
  void shore();
  int waterline() const;
  void reflection();
+ P dialPoint(double angle,double radius);
  void dial();
  void stairs();
  void fall();
@@ -306,14 +307,14 @@ void Film::moth(P center,double size,double tilt,double flap){
  }
 }
 void Film::swarms(){
- for(int i=0;i<12;i++){
+ for(int i=0;i<(has?3:6);i++){
   double f=frac(rand1(i*8)+t*.13),v=(i%2?1:-1);
   P p{v*(320+rand1(i+56)*790)+150*sin(t+i),680-1460*f,900-1480*f};
   moth(p,21+38*rand1(i+1),v*(.1+sin(i+t*2.7)*.53),.13+.98*sin(t*10+i));
  }
 }
 void Film::debris(){
- for(int i=0;i<530;i++){
+ for(int i=0;i<(has?95:197);i++){
   double a=rand1(i*10+shot)*tau+t*.085,d=frac(rand1(i*33)+age*(.24+rand1(i)*.28)*(soft?.4:1));
   double r=72+1120*sq(d);P o=polar(a,r).rz(roll)+P{dx*.46,dy*.46};
   double s=.3+sq(d)*rand1(i+118)*3;
@@ -424,7 +425,7 @@ void Film::type(){
    sx=hand*(soft?130.:214.);
    yaw=-hand*.29+travel*.2;
    angle=hand*(soft?.025:.107)-.07*travel;
-   if(env==9){sx*=-1;sy+=hand*44;}
+
  }
  if(edge){motion=1;yaw=.33*sin(roll)+.23*travel;sy+=54*travel;angle=-.057*cos(roll);}
  if(count){
@@ -432,6 +433,10 @@ void Film::type(){
    sx=position*(soft?167:244);
    sy+=position*(soft?24:-38);
    yaw=position*.29;motion=0;
+ }
+ if(env==9){
+   const double side=(sh.t==139.40||sh.t==171.77)?-1.:1.;
+   sx=-side*305;sy*=.5;sc*=.87;angle*=.42;yaw*=.47;motion=3;
  }
  if(env==7){sy=st==10?-41:-83;sc*=st==10?.88:.86;angle*=.48;motion=3;}
  if(rap&&c.t>=116.75&&c.t<121.87){
@@ -652,7 +657,7 @@ void Film::veil(){
  double speed=soft?.36:1.;
  double a=age*speed+shot*1.71;
  if(env==0||env==6||obj==3||(obj==7&&env!=7)){
-  for(int n=0;n<12;n++){
+  for(int n=0;n<(has?5:8);n++){
    double p=frac(rand1(shot*21+n)+age*speed*.27);
    double side=n%2?1:-1;
    double x=side*(231+rand1(n+shot*13)*565)+104*sin(a*1.7+n);
@@ -671,7 +676,7 @@ void Film::veil(){
    }
   }
  }
- if((env==1||env==2||env==4)&&obj!=5&&obj!=6&&!soft){
+ if((env==1||env==2||env==4)&&obj==0&&!soft){
   auto vertex=[&](double b,double k){
    double twist=b*3+a*2.7;
    double r=527+16*k*cos(twist);
@@ -787,9 +792,9 @@ void Film::post(){
     }
   }
   double tear=((t>=7.45&&t<12)||(t>147.47&&t<149.82)||(t>205.7))?1:.0;
- double fault=env==7?0.:tear*.16+impulse*.54+(env==4?.083:0);
+ double fault=env==7||env==9?0.:tear*.092+impulse*(has?.077:.25);
  double val=1.;if(t>212.8)val=sat((213.216-t)*2.404);
- int ab=round((.75+2*kick+fault*10)*K);
+ int ab=round((.44+1.2*kick+fault*7)*K);
  vector<int> vig(W);for(int i=0;i<W;i++)vig[i]=int(30*sq((i-W*.5)/(W*.5)));
  for(int j=0;j<H;j++){
   auto row=&pix[j*W];
@@ -804,7 +809,7 @@ void Film::post(){
   for(int i=0;i<W;i++){
    rng=rng*1664525+1013904223;
    int x=clamp(i+off,0,W-1);
-   int n=(int(rng>>27)-16)*(tear?.86:.49);
+   int n=(int(rng>>27)-16)*(tear?.61:.32);
    int lum=row[x],r=row[clamp(x-ab,0,W-1)],bl=row[clamp(x+ab,0,W-1)];
    if(invert)lum=255-lum,r=255-r,bl=255-bl;
    int d=128+n+min(81,v[b+min(w-1,i/8)])-((vig[i]+yv)*(296-lum)>>8)+int(impulse*18);
@@ -827,6 +832,16 @@ void Film::render(double T){
  roll=mix(sh.roll,sh.endroll,z)*pi/180+sin(u*pi)*.038;
  zoom=mix(sh.zoom,sh.z2,z)*(1+.035*kick+.06*impulse);
  dx=sh.dx*(1-u*1.5)+sin(t*1.52)*30;dy=sh.dy*(1-u*1.7)+cos(t*2.07)*24;
+ if(env==9){
+   double move=.68*u+.32*smooth(u);
+   roll=mix(sh.roll,sh.endroll,move)*pi/180;
+   zoom=mix(sh.zoom,sh.z2,move);
+   dx=sh.dx*(1.-move);dy=sh.dy*(1.-move);
+   rush*=.25;
+ }else if(sh.t>=7.45&&sh.t<178.68&&env!=7){
+   if(sh.t!=121.87)roll*=.74;
+   rush*=.62;dx*=.78;dy*=.78;
+ }
  if(env==7){
    dx=sh.dx*(1-u*1.5)+sin(t*.73)*15;dy=0;
    zoom=mix(sh.zoom,sh.z2,.76*u+.24*smooth(u));
@@ -873,7 +888,7 @@ void Film::render(double T){
    P cp{obj==7?(shot%2?360.:-360.)*(1.3-u):0.,obj==7?253-499*u:cos(2*a)*37,depth};
    moth(cp,r,(-.23+.49*u)*(shot%2?1:-1),.11+.98*sq(sin((soft?1.7:3.665)*t+1.1))+.06*kick);
  }
- if((t>=178.68&&t<185.19)||(t>=91.76&&t<94.1)||(t>=27.05&&t<33.88)){
+ if(env!=9&&((t>=178.68&&t<185.19)||(t>=91.76&&t<94.1)||(t>=27.05&&t<30.48))){
    double clock=t-178.35;
    double speed=(t<94.1?12:18);
    double r=clock*speed;
@@ -906,7 +921,7 @@ void Film::render(double T){
     if(fracture<.42)for(int h:{-173,164,197})line(key(k,h,0,id),key(k+1,h,0,id),1.3,182);
    }
  }
- drama();if(env!=7&&env!=10)debris();
+ drama();if(env!=7&&env!=10&&env!=9&&env!=8)debris();
  trackDepth=true;
  veil();
  trackDepth=false;
@@ -917,7 +932,11 @@ void Film::render(double T){
    int yy=int((j-H*.5)*650./H);U* r=&pix[j*W];
    for(int i=0;i<W;i++){
     int xx=int((i-W*(.5+cx*.5))*494./W);
-    int l=clamp(132-((xx*xx+yy*yy)>>9),0,131);
+    int l=clamp(167-((xx*xx+yy*yy)>>9),0,165);
+    if(env==9){
+      double side=(sh.t==139.40||sh.t==171.77)?-1.:1.;
+      l=214-166*smooth(.45+side*(i*1./W-.5)*2.36);
+    }
     int at=j*W+i;
     if(depthMap[at]>0){
      // Preserve contrast on opaque surfaces as they approach the lens.

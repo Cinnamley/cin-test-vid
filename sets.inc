@@ -110,60 +110,68 @@ void Film::stairs(){
  trackDepth=false;
 }
 
-// Set 9: leaded glass, gears and independently accelerated clock hands.
+// All dial geometry shares a plane and a physical spindle. Move the whole
+// dial beside the words without moving the camera used to lay out text.
+P Film::dialPoint(double angle,double radius) {
+ const double pitch=.29*sin(t*.77),yaw=.38*cos(t*.81);
+ const P local=polar(angle,440*radius).ry(yaw).rx(pitch);
+ const double side=(sh.t==139.40||sh.t==171.77)?-1.:1.;
+ const P slide=has?P{side*(410+44*sin(t*.85)),42*cos(t*.7)}:P{};
+ return proj(local)+slide;
+}
 void Film::dial(){
- double a=age*.28+u*u*.63;
- double pitch=.34*sin(t*.77),yaw=.45*cos(t*.81);
- double r=440;
- auto at=[&](double angle,double rad,double z=0.){
-  return proj((polar(angle,r*rad)+P{0,0,z}).ry(yaw).rx(pitch));
+ auto at=[&](double a,double r){return dialPoint(a,r);};
+ const double light=t*.62;
+ const P pin=at(0,0);
+ auto ring=[&](double r,double w,int c){
+   P prev=at(0,r);
+   for(int j=1;j<=180;j++){P q=at(tau*j/180,r);line(prev,q,w*zoom,c);prev=q;}
  };
+ auto cap=[&](double r,int c){
+   P prev=at(0,r);
+   for(int j=1;j<=72;j++){P q=at(tau*j/72,r);tri(pin,prev,q,c);prev=q;}
+ };
+ // Fixed chapter ring and twelve panes, lit by a travelling highlight.
  for(int i=0;i<240;i++){
-  double b=i*tau/240,e=(i+1)*tau/240;
-  int l=clamp(int(153+65*sin(12*b+a)*cos(5*b-a)+32*cos(30*b+a)),40,241);
-  poly({at(b,.22),at(e,.22),at(e,.94),at(b,.94)},l);
-  poly({at(b,.94),at(e,.94),at(e,1.19),at(b,1.19)},16);
-  if(i%2==0)line(at(b,.96),at(b,i%10?1.01:1.115),i%10?1.3:5.5,238);
-  if(i%20==0)flare(at(b,1.15),26,255,roll+b);
-  for(double k:{.15,.23,.94,1.19,1.215})line(at(b,k),at(e,k),k==.94?5:1.65,225);
+   double b=i*tau/240,e=(i+1)*tau/240;
+   int l=47+17*cos(12*b)+14*cos(b-light);
+   poly({pin,at(b,.915),at(e,.915)},l);
+   poly({at(b,.915),at(e,.915),at(e,1.16),at(b,1.16)},13);
  }
  for(int i=0;i<12;i++){
-   double b=a+i*pi/6;
-   for(int k=0;k<24;k++){
-    auto petal=[&](int j,int d,double f){
-      double q=j/24.;
-      return at(b+d*(.235*sin(q*pi)+.025*sin(q*tau))*f,.19+.74*q);
-    };
-    int l=clamp(int(119+66*sin(3*b+.13*k+t*1.2)+47*cos(.54*k)),13,243);
-    for(int d:{-1,1}){
-     auto p=petal(k,d,1),q=petal(k+1,d,1);
-     poly({p,q,petal(k+1,d,.72),petal(k,d,.72)},12);
-     poly({petal(k,d,.68),petal(k+1,d,.68),petal(k+1,d,0),petal(k,d,0)},d==1?l:254-l/2);
-     line(p,q,2.3,238);
-     if(k%4==0)line(p,petal(k,d,0),2.6,13);
-    }
+   double a=i*tau/12;
+   auto petal=[&](int j,double side){
+     double q=j/32.;
+     return at(a+side*.191*sin(q*pi),.14+.735*q);
+   };
+   for(int k=0;k<32;k++)for(int d:{-1,1}){
+     auto h=petal(k,d),n=petal(k+1,d);
+     int l=75+22*d+22*cos(2*a-light+k*.06);
+     poly({h,n,petal(k+1,0),petal(k,0)},l);
+     line(h,n,1.7*zoom,154);
    }
-   line(at(b,.19),at(b,.91),3,11);
-   auto gem=at(b,.72);
-   disc(gem,13*zoom,26);flare(gem,30*zoom,247,roll+b);
+   line(at(a,.14),at(a,.875),2*zoom,22);
  }
  for(int i=0;i<60;i++){
-   double b=i*tau/60-a*.86;
-   double s=.022;
-   poly({at(b-s,1.23),at(b+s,1.23),at(b+s,1.31),at(b-s,1.31)},i%5==0?210:77);
+   double b=i*tau/60;
+   line(at(b,i%5?1.035:.958),at(b,1.106),zoom*(i%5?2.4:7.),i%5?172:249);
+   if(i%15==0)flare(at(b,1.106),21*zoom,245,roll+b);
  }
- // The second hand accelerates on each beat and keeps travelling between beats.
- trackDepth=true;
+ ring(.147,2,180);ring(.914,4,213);ring(1.146,4,235);ring(1.174,1.5,164);
+ // A beat advances the long hand, and the short hand is geared to it.
+ double p=frac(beat),ticks=floor(beat)+.31*p+.69*(1-pow(1-p,4));
+ double longAngle=tau*ticks/15-.38;
  for(int i=0;i<2;i++){
-   double theta=(i?-.26:.47)*(floor(beat)+.38*frac(beat)+.62*(1-pow(1-frac(beat),5)))-pi*.5;
-   double z=-88-i*72;
-   P tip=at(theta,i?.64:1.065,z),left=at(theta-.17,.28,z),right=at(theta+.17,.28,z),back=at(theta,-.24,z);
-   tri(left,tip,back,246);tri(right,tip,back,16);
-   line(right,tip,2.1,235);line(left,back,2.8,25);
-   flare(tip,i?28:55,252,theta+roll);
+   double theta=i?longAngle/12-2.53:longAngle;
+   double half=i?.040:.024,head=i?.617:.992;
+   auto hand=[&](double x,double y){return at(theta+atan2(y,x),hypot(x,y));};
+   P tip=hand(head,0),back=hand(-.128,0);
+   P left=hand(.21,-half),right=hand(.21,half);
+   tri(left,tip,back,252);tri(right,tip,back,184);
+   for(P v:{left,right}){line(v,tip,3*zoom,6);line(v,back,3*zoom,6);}
+   line(back,tip,1.65*zoom,242);
  }
- trackDepth=false;
- disc({dx,dy},35*zoom,9);circle({dx,dy},29*zoom,2,209);flare({dx,dy},36*zoom,249,a);
+ cap(.084,8);ring(.074,2.6,236);cap(.043,204);cap(.023,24);
 }
 
 // Set 10: looking down the urban canyon. Parapets pass the camera at different depths.

@@ -1,4 +1,4 @@
-# 123 · Dream V
+# 123 · Dream V.1
 
 Engine dựng motion graphics C++17 cho bản thu dài 3 phút 33 giây. Mỗi khung hình được tính theo thời gian tuyệt đối. FFmpeg ghép nhạc từ MP3 trên máy bạn.
 
@@ -43,7 +43,7 @@ Kiểm thử thứ tự che khuất mà không cần nhạc hoặc phông chữ 
 g++ -std=c++17 -O2 -fopenmp test_depth.cpp -o /tmp/check-depth && /tmp/check-depth
 ```
 
-## Dựng cảnh trong Dream V
+## Dựng cảnh trong Dream V.1
 
 Tệp sets.inc chứa bốn môi trường mới. Trong camera.txt, cột đầu tiên đặt thời điểm cắt cảnh và cột thứ hai chọn môi trường.
 
@@ -57,3 +57,13 @@ Tệp sets.inc chứa bốn môi trường mới. Trong camera.txt, cột đầu
 Hàm cut trong sets.inc đặt các chuyển cảnh theo thời gian tuyệt đối. Đoạn piano tách phím trong film.cpp bắt đầu ở 03:02.62. Trong timing.py, bảng cuts tách 18 câu thành các cụm ngắn ở mốc phụ. Mọi mốc chính và thứ tự từ vẫn bám theo score.txt.
 
 Sau khi thay đổi cảnh, chạy `python3 test_edit.py` để kiểm tra dòng thời gian và dựng thử từng môi trường. Cần các gói dựng đã liệt kê ở trên. Chương trình thử dùng thư mục tạm, không cần MP3.
+
+## Kiểm tra đồng hồ
+
+Bản V.1 dùng 85 cảnh. Khi có lời, đồng hồ và chữ chia hai phía của khung hình. Camera di chuyển xuyên qua các cụm lời và giữ nhịp theo score.txt. Kim dài chuyển động theo nhịp, kim ngắn quay cùng chiều với tốc độ bằng 1/12. Mặt số, kim và chốt đều dùng Film::dialPoint để chiếu cùng một mặt phẳng qua camera.
+
+Chạy lệnh sau từ thư mục dự án để kiểm tra vị trí chốt, đường tâm hai kim và điểm ảnh trên thân kim. Phép thử dùng độ rộng 640 pixel và 60 khung hình mỗi giây. Khi hai kim trùng nhau, phép thử chỉ kiểm tra chốt.
+
+```bash
+g++ -std=c++17 -O2 -fopenmp test_clock.cpp -o /tmp/check-clock && /tmp/check-clock
+```
