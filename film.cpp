@@ -534,7 +534,7 @@ void Film::type(){
      line(xyz(d*(x+19),yy),xyz(d*(x+70+68*(1-s)),yy),1.6,229);
     }
   }
-  if(!sub&&(st==1||st==9||st==5||st==10)&&!edge&&!hook){
+  if(!sub&&(st==1||st==9||st==5||st==10)&&!edge&&!hook&&env!=9){
    double y=base+18,xx=span*xs*.5;
    tri(xyz(-xx-26,y+8),xyz(xx+25,y-10),xyz(xx*.48,y+6),202);
    line(xyz(-xx+15,y+14),xyz(xx*.76,y+4),1.7,243);
