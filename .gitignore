@@ -1,0 +1,7 @@
+*.mp3
+*.mp4
+*.html
+/film[0-9]*
+/glyph
+/sky
+__pycache__/

@@ -1,0 +1,116 @@
+0.000 0 -
+8.570 7 Is this|thing on?
+9.780 2 Uhm,|hi
+11.720 0 -
+18.910 6 1
+19.335 6 2
+19.765 6 3
+20.190 0 -
+23.620 10 1 2 3
+25.330 10 THE LONGEST|DREAM
+27.050 0 -
+33.730 8 (Yuh!) I knew some day,|I'd be stabbed in the back
+35.730 2 But I couldn't imagine|that it'd be you
+37.780 4 I took my shovel out|straight to the back
+39.270 1 And I didn't dig one grave,|you see, I dug two
+41.230 8 Your two cents|too much
+41.970 5 The tools are|too fine
+42.820 4 You swing|against me
+43.560 1 The sword got|two sides
+44.300 9 I grip on you|like I grip my Blåhaj
+46.270 0 Your face turns blue|and I think of new times
+47.940 8 Pushed me to the edge,|now we both off the cliff
+49.560 2 Maybe we fly|or end up in abyss
+51.460 5 All of these problems|across my mind
+53.020 1 The world is a|fucked up place sometimes
+54.900 0 There's 13 reasons|why we should be done
+56.340 9 Now let's create problems,|one hundred and one
+58.220 3 Pain,
+58.650 1 pain,
+59.080 8 pain,
+59.560 1 feel the|angst
+60.870 9 Hold onto my
+61.840 1 torn-up
+62.680 2 sweater|sleeves
+63.920 0 We wanted|this,
+65.660 5 we wanted|this
+67.430 4 We stand on|the edge
+69.020 3 and count
+69.590 6 one,
+70.019 6 two,
+70.447 6 three
+70.850 2 We wanted|this,
+72.580 8 we wanted|this
+74.330 1 We lived in|a cage,
+76.010 2 but we die|so free
+77.700 4 We wanted|this,
+79.420 9 we wanted|this
+81.190 5 Now I'm|waking up
+82.870 2 from the|longest dream
+84.590 0 We wanted|this,
+86.320 8 we wanted|this
+88.730 0 -
+94.460 6 One,
+94.889 6 two,
+95.317 6 three,
+95.746 8 jump
+97.120 0 -
+103.170 4 I got punch drunk|off your spit
+104.730 8 Too bad it's|come to blows
+106.340 0 One, two, three meals|off my skin
+108.240 2 A diet|for the crows
+109.720 9 My hide is your shield|just to hide from the weather
+111.370 1 We came in as one,|now we dying together
+113.090 0 Denying my feathers,|I'm peacocking, boo
+114.500 8 Left a crack in my head,|now, I'm coming to roost
+116.750 4 On three, let's jump|off the roof (What?)
+118.410 5 On three, let's jump|off the roof (What?)
+120.280 1 On three, let's jump|off the roof (What?)
+121.870 8 On three, let's jump|off the roof
+122.380 5 Hold onto my
+123.700 1 torn-up
+124.540 2 sweater|sleeves
+125.680 1 We wanted|this,
+127.390 4 we wanted|this
+129.240 0 We stand on|the edge
+130.760 3 and count
+131.310 6 one,
+131.739 6 two,
+132.167 6 three
+132.500 9 We wanted|this,
+134.250 1 we wanted|this
+136.030 5 We lived in|a cage,
+137.710 2 but we die|so free
+139.400 0 We wanted|this,
+141.120 8 we wanted|this
+142.720 4 Now I'm|waking up
+144.400 2 from the|longest dream
+146.230 9 We wanted|this,
+147.930 7 we wanted|this
+149.480 0 -
+150.850 7 Hold onto my
+151.610 7 torn-up
+152.320 7 sweater|sleeves
+153.250 7 We wanted|this,
+154.870 2 we wanted|this
+156.420 7 You hold me|so close
+158.080 3 and count
+158.660 6 one,
+159.089 6 two,
+159.517 6 three
+159.870 2 We wanted|this,
+161.670 7 we wanted|this
+163.680 8 We lived in|a cage,
+165.360 2 but we die|so free
+166.760 1 We wanted|this,
+168.560 0 we wanted|this
+170.090 9 Now come|wake me up
+171.770 2 from the|longest dream
+173.680 5 We wanted|this,
+175.380 8 we wanted|this
+177.060 1 We wanted|this
+178.680 0 -
+199.770 10 1 2 3
+201.480 10 THE LONGEST|DREAM
+205.760 0 -
+214.000 0 -
