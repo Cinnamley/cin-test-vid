@@ -8,7 +8,7 @@ import sys
 root = Path(__file__).resolve().parent
 with tempfile.TemporaryDirectory() as scratch:
     tmp = Path(scratch)
-    for name in ('score.txt', 'camera.txt', 'lyrics.txt', '123.lrc'):
+    for name in ('morph.txt', 'words.txt', 'score.txt', 'camera.txt', 'lyrics.txt', '123.lrc'):
         shutil.copy(root / name, tmp / name)
 
     def run(*cmd):
@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as scratch:
     run(sys.executable, root / 'asset.py')
     run('g++', '-std=c++17', '-DWW=320', '-O2', '-fopenmp',
         root / 'film.cpp', '-o', tmp / 'film')
-    cuts = [float(line.split()[0]) for line in (tmp / 'camera.txt').read_text().splitlines()]
+    cuts = [float(line.split()[0]) for line in (tmp / 'morph.txt').read_text().splitlines()]
     times = [max(0, round(t*60)-1) for t in cuts[:-1]]
     times += [round(t*60) for t in (1.08, 68.12, 120.65, 122.62, 155.28, 184.35, 204.5)]
     size = 320 * 180 * 3

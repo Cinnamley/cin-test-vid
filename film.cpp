@@ -38,7 +38,9 @@ int palettes[][7]={
  {0x08060b,0x2a1219,0x632021,0xa64937,0xf19954,0xffda96,0xfff9ea},
  {0x080408,0x12081b,0x430939,0xa51150,0xf53165,0xffabb1,0xfff6ef}
 };
+extern vector<double> words[400];
 struct Film{
+ int grade[7];
  vector<U>pix=vector<U>(N),rgb=vector<U>(N*3),bloom=vector<U>(N/64);
  double t,beat,u,age,len,roll,zoom,dx,dy,hit,kick,rush,phase,soft,flip,impulse;
  int idx,env,obj,pal,shot,seed;bool invert,has;
@@ -534,7 +536,7 @@ void Film::type(){
      line(xyz(d*(x+19),yy),xyz(d*(x+70+68*(1-s)),yy),1.6,229);
     }
   }
-  if(!sub&&(st==1||st==9||st==5||st==10)&&!edge&&!hook&&env!=9){
+  if(!sub&&st==10){
    double y=base+18,xx=span*xs*.5;
    tri(xyz(-xx-26,y+8),xyz(xx+25,y-10),xyz(xx*.48,y+6),202);
    line(xyz(-xx+15,y+14),xyz(xx*.76,y+4),1.7,243);
@@ -550,7 +552,12 @@ void Film::type(){
    double q=sat((dur-el-(1-delay)*min(.072,dur*.09))/min(.099,dur*.14));
    double ap=1-sq(1-v),end=1-sq(1-q),opacity=sat(1.38*ap*end);
    if(opacity<.03)continue;
-   double y=base-ys*cap*.5;
+   int wi=0;
+   for(int k=0;k<i+(dbl&&!sub?pos+1:0);k++)if(c.s[k]==' '||c.s[k]=='|')wi++;
+   auto& stamps=words[idx];double onset=stamps.at(wi);
+   double spanTime=(wi+1<stamps.size()?stamps[wi+1]:c.t+dur)-onset;
+   double pulse=smooth((t-onset+.07)/.105)*(1-smooth((t-onset-.035)/max(.09,spanTime*.81)));
+   double y=base-ys*cap*.5-pulse*ys*cap*.062;
    double jmp=(1-ap)-(1-end);
    if(st==8||st==9)y+=sin(i*2+t*4)*ys*cap*.029;
    if(env==7)y+=ys*cap*(jmp*.49+.071*sin(fidx*5+el*3.6));
@@ -562,7 +569,7 @@ void Film::type(){
    y+=bend*(sub?5:14);
    double wr=1-(1-ap*end)*.54,hr=1+.38*abs(jmp);
    double extra=.033*bend+(st==8?.061*sin(i*3+t*4):0)+jmp*.15;
-   auto center=xyz(x,y);
+   wr*=1+.027*pulse;hr*=1+.055*pulse;auto center=xyz(x,y);
    auto rear=proj(world(x,y,36));
    double lit=sin((x/510.+progression*2.6+roll)*pi);
    double edgeGlow=sat(1.-abs(lit)*3.);
@@ -629,6 +636,7 @@ void Film::type(){
      }
      // Contact shadow falls away from the upper-left key light.
      if(px>11&&py>8&&depthMap[pixel-8*W-11]>letterZ)face=face*69/100;
+     if(a>=128&&!outline&&st!=10)face=int(mix(((face+255)*.5)*mix(.84,1.,smooth((t-onset+.068)/.13)),255.,pulse));
      int alpha=int(min(1.,(a-30)*.075)*opacity*256);
      auto& dest=pix[py*W+px];dest+=((face-dest)*alpha)>>8;
     }
@@ -752,7 +760,7 @@ void Film::post(){
  if(env==9&&pal==3)colors=sapphire;
  if(env==10&&pal==0)colors=night;
  if(t>163.67&&pal==5)colors=sunrise;
- const int *from=env==7&&sh.t==156.42?tide:colors;
+ colors=grade;const int *from=grade;
  double dissolve=smooth(age/1.17);
  auto stop=[&](int i,int bits){
    return mix((from[i]>>bits)&255,(colors[i]>>bits)&255,dissolve);
@@ -791,7 +799,7 @@ void Film::post(){
       v[j*w+i]+=int(scatter*.037);
     }
   }
-  double tear=((t>=7.45&&t<12)||(t>147.47&&t<149.82)||(t>205.7))?1:.0;
+  double tear=0;
  double fault=env==7||env==9?0.:tear*.092+impulse*(has?.077:.25);
  double val=1.;if(t>212.8)val=sat((213.216-t)*2.404);
  int ab=round((.44+1.2*kick+fault*7)*K);
@@ -819,140 +827,11 @@ void Film::post(){
   }
  }
 }
-void Film::render(double T){
- t=T;seed=int(t*48)*849;beat=(t-20.193)/B;phase=frac(beat+.007);kick=exp(-phase*7);
- shot=0;while(shot+1<shots.size()&&shots[shot+1].t<=t)shot++;
- sh=shots[shot];env=sh.env;obj=sh.obj;pal=sh.pal;age=t-sh.t;len=shots[shot+1].t-sh.t;u=age/len;
- idx=-1;while(idx+1<score.size()&&score[idx+1].t<=t)idx++;
- has=idx>=0&&score[idx].s!="-";soft=t>=147.45&&t<163.55;
- if(t<11.95||soft||env==7)kick*=.24;
- impulse=exp(-age*15)*(soft?.22:1);
- rush=pow(u,7)+impulse*.35;
- double z=.52*u+.36*(1-pow(1-u,3))+.12*pow(u,6);
- roll=mix(sh.roll,sh.endroll,z)*pi/180+sin(u*pi)*.038;
- zoom=mix(sh.zoom,sh.z2,z)*(1+.035*kick+.06*impulse);
- dx=sh.dx*(1-u*1.5)+sin(t*1.52)*30;dy=sh.dy*(1-u*1.7)+cos(t*2.07)*24;
- if(env==9){
-   double move=.68*u+.32*smooth(u);
-   roll=mix(sh.roll,sh.endroll,move)*pi/180;
-   zoom=mix(sh.zoom,sh.z2,move);
-   dx=sh.dx*(1.-move);dy=sh.dy*(1.-move);
-   rush*=.25;
- }else if(sh.t>=7.45&&sh.t<178.68&&env!=7){
-   if(sh.t!=121.87)roll*=.74;
-   rush*=.62;dx*=.78;dy*=.78;
- }
- if(env==7){
-   dx=sh.dx*(1-u*1.5)+sin(t*.73)*15;dy=0;
-   zoom=mix(sh.zoom,sh.z2,.76*u+.24*smooth(u));
-   roll=0;
- }
- if(t>=116.75&&t<121.87){
-   double p=(t-116.75)/5.12;
-   roll=(10+260*(p*.74+.26*p*p))*pi/180;
-   dx=115*cos(roll);dy=87*sin(roll);
- }
- invert=(age<.052&&(sh.t==20.19||sh.t==58.65||sh.t==95.746||sh.t==163.68||sh.t==205.76));
- std::fill(depthMap.begin(),depthMap.end(),0.f);
- if(env==7){
-   // Rays sample the full canvas before the reflection is composited.
-   std::fill(pix.begin()+waterline()*W,pix.end(),0);
-   shore();
- }
- else{
-  skybox();
-  if(env==0||env==6)city();
-  if(env==1||env==4)church();
-  if(env==8)stairs();
-  if(env==9)dial();
-  if(env==10)fall();
- }
- P at={0,0,0};double a=age*(soft?.4:1.24)+shot*1.43;
- trackDepth=true;
- if(obj==1||obj==4||obj==6||obj==8){
-  double rad=obj==8?391:obj==4?331:290;
-  double ratio=(obj==4||obj==8?.39:.93);
-  orbit(at,rad,a*.48,sin(a)*ratio,cos(a*.68)*ratio,obj==1?1:0);
-  if(obj==6||obj==8)orbit(at,rad*1.23,-a*.63,cos(a*.84)*1.29,1.18*sin(a),2);
- }
- trackDepth=false;
- if(obj==3||obj==7||obj==8)swarms();
- if(obj==5){
-  trackDepth=true;
-  for(int j=4;j>=0;j--)orbit(P{0,0,j*467.-560*u},382,-a*.4+j*.27,sin(a)*.25,.21*cos(a+j),j%3?2:0);
- }
- trackDepth=false;
- if(obj==2||obj==3||obj==4||obj==7||obj==8){
-   double r=obj==2?497:obj==3?329:obj==4?246:obj==7?211:311;
-   double depth=120*(.5-u);
-   P cp{obj==7?(shot%2?360.:-360.)*(1.3-u):0.,obj==7?253-499*u:cos(2*a)*37,depth};
-   moth(cp,r,(-.23+.49*u)*(shot%2?1:-1),.11+.98*sq(sin((soft?1.7:3.665)*t+1.1))+.06*kick);
- }
- if(env!=9&&((t>=178.68&&t<185.19)||(t>=91.76&&t<94.1)||(t>=27.05&&t<30.48))){
-   double clock=t-178.35;
-   double speed=(t<94.1?12:18);
-   double r=clock*speed;
-   double spin=clock*.85+(t>=178.68?1.1:shot*1.1);
-   double fracture=t>=178.68?smooth((t-182.62)/2.57):0;
-   auto key=[&](double k,double h,double d,int id){
-    double v=k-r,z=46*v-950;
-    double a=v*.053+spin;
-    double x=cos(a)*(630+h),y=sin(a)*(385+h)+60;
-    double split=fracture*(.42+.95*rand1(id));
-    double fan=fracture*2.63*sin(id*5.3);
-    P pt=P{x*(1+split),y*(1+split),z+d+split*374}.rz(.33*roll+fan);
-    return (pt*(1050/(1250+pt.z)))+P{dx*.32,dy*.42};
-   };
-   for(int i=112;i>=1;i--){
-    int id=i+floor(r);
-    double k=id,q=id+.94;
-    int pitch=(id%7+7)%7;
-    double act=exp(-sq((i-11-27*frac(beat*1.5))/2.1));
-    int face=215-i*1.16+31*act;
-    auto p=[&](double a,double b,double z=0.){return key(a,b-act*36,z,id);};
-    poly({p(k,-116),p(q,-116),p(q,135),p(k,135)},face);
-    poly({p(k,-116),p(k,135),p(k,135,-12),p(k,-116,-12)},26);
-    line(p(k,-116),p(q,-116),1.6,239);
-    if(pitch!=2&&pitch!=6){
-     poly({p(q-.27,-16,-21),p(q+.34,-16,-21),p(q+.34,135,-21),p(q-.27,135,-21)},9);
-     line(p(q-.27,-16,-21),p(q-.27,135,-21),1.1,98);
-    }
-    if(i%7==0&&act>.48)flare(p(k,-116),46,253,roll);
-    if(fracture<.42)for(int h:{-173,164,197})line(key(k,h,0,id),key(k+1,h,0,id),1.3,182);
-   }
- }
- drama();if(env!=7&&env!=10&&env!=9&&env!=8)debris();
- trackDepth=true;
- veil();
- trackDepth=false;
- shafts();
- if(has){
-  double cx=score[idx].style==4?-.29:score[idx].style==5?.29:0;
-  for(int j=0;j<H;j++){
-   int yy=int((j-H*.5)*650./H);U* r=&pix[j*W];
-   for(int i=0;i<W;i++){
-    int xx=int((i-W*(.5+cx*.5))*494./W);
-    int l=clamp(167-((xx*xx+yy*yy)>>9),0,165);
-    if(env==9){
-      double side=(sh.t==139.40||sh.t==171.77)?-1.:1.;
-      l=214-166*smooth(.45+side*(i*1./W-.5)*2.36);
-    }
-    int at=j*W+i;
-    if(depthMap[at]>0){
-     // Preserve contrast on opaque surfaces as they approach the lens.
-     double light=sat((depthMap[at]*1250-0.75)*1.8);
-     r[i]=material[at]*(.69+.31*light);
-    }else r[i]=r[i]*(256-l)>>8;
-   }
-  }
-  if(t>=122.38&&t<123.09){idx--;type();idx++;}
-  type();
- }
- if(env==7)reflection();
- cut();
- post();
-}
+#include "morph.inc"
 int main(int argc,char**argv){
+ ifstream kf("morph.txt");Key key;while(kf>>key.t>>key.shape>>key.color>>key.size>>key.angle)keys.push_back(key);
+ ifstream wf("words.txt");int ci,wi;double ts;string tok;
+ while(wf>>ci>>wi>>ts>>tok)words[ci].push_back(ts);
  ifstream file("glyph",ios::binary);for(auto& font:F)for(int j=32;j<128;j++){
   Font& g=font[j];file.read((char*)&g,24);g.d.resize(g.w*g.h);file.read((char*)g.d.data(),g.d.size());
  }
