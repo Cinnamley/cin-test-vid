@@ -1,4 +1,4 @@
-# 123 · Dream III
+# 123 · Dream IV
 
 Engine dựng motion graphics C++17 cho bản thu dài 3 phút 33 giây. Mỗi khung hình được tính theo thời gian tuyệt đối. FFmpeg ghép nhạc từ MP3 trên máy bạn.
 
@@ -23,8 +23,22 @@ Chạy `bash render.sh` để xuất toàn bài ra export.mp4 ở 1920 × 1080, 
 
 ## Chữ trong không gian 3D
 
-Trong film.cpp, Film::type đặt chữ trên mặt cong theo từng cảnh. Hàm world biến đổi tọa độ từng ký tự trước khi Film::proj chiếu chúng qua cùng máy quay với vật thể. Hai dòng nằm ở hai độ sâu khác nhau. Vòng sáng đi phía sau rồi vòng ra trước chữ ở các cảnh có quỹ đạo. Bướm bay qua tiền cảnh khi câu chữ đi ra.
+Trong film.cpp, Film::type đặt chữ trên mặt cong theo từng cảnh. Hàm world biến đổi tọa độ từng ký tự trước khi Film::proj chiếu chúng qua cùng máy quay với vật thể. Hai dòng nằm ở hai độ sâu khác nhau. Vòng sáng đi phía sau rồi vòng ra trước chữ ở các cảnh có quỹ đạo. Chữ đi qua các vật thể ngay trong câu hát. Bướm thuộc lớp cảnh nền.
 
 - Chỉnh độ cong bằng bendAxis, độ sâu từng dòng bằng lineZ và biên độ tiến lùi bằng depth.
 - Chỉnh độ dày giả lập bằng khoảng cách từ mặt chữ đến rear. Nét chữ dùng ảnh khoảng cách có dấu và các lớp chiếu lệch, không cần mô hình 3D bên ngoài.
 - Để xem thử các góc máy và đoạn đếm, chạy `bash render.sh "123 (the longest dream).mp3" 1280 60 60 77 depth.mp4`.
+
+## Vật thể che chữ
+
+Film::proj lưu nghịch đảo khoảng cách theo trục nhìn. Film::fill và Film::line ghi độ sâu và sắc độ của các bề mặt được chọn vào depthMap và material. Film::type so sánh từng điểm ảnh của ký tự với các bề mặt này và tạo bóng tiếp xúc lệch về bên phải phía dưới.
+
+- Vòng kim loại, song lồng, sợi chỉ, các mảnh pha lê và dải xoắn tham gia phép thử độ sâu. Mây, thành phố, bướm và các chi tiết trang trí nhỏ được vẽ theo lớp.
+- Film::veil tạo pha lê và dải xoắn. Film::shafts lấy mẫu vùng sáng ở độ phân giải thấp để tạo tia sáng. Film::post thêm vệt sáng ngang theo hai hướng.
+- Chỉnh pull trong Film::type để thay đổi độ gần của chữ khi đọc. Giá trị lớn hơn đưa chữ ra trước nhiều vật thể hơn.
+
+Kiểm thử thứ tự che khuất mà không cần nhạc hoặc phông chữ bằng lệnh sau.
+
+```bash
+g++ -std=c++17 -O2 -fopenmp test_depth.cpp -o /tmp/check-depth && /tmp/check-depth
+```

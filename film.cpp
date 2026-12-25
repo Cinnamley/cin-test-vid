@@ -43,11 +43,32 @@ struct Film{
  double t,beat,u,age,len,roll,zoom,dx,dy,hit,kick,rush,phase,soft,flip,impulse;
  int idx,env,obj,pal,shot,seed;bool invert,has;
  Shot sh;
- P proj(P p){double f=1250*zoom/max(55.,1250+p.z);return (p* f).rz(roll)+P{dx,dy};}
+ // Larger inverse distance wins. Screen-space ornaments have z=0.
+ vector<float> depthMap=vector<float>(N);
+ vector<U> material=vector<U>(N);
+ bool trackDepth=false;
+ P proj(P p){
+   double inv=1./max(55.,1250+p.z);
+   P q=(p*(1250*zoom*inv)).rz(roll)+P{dx,dy};
+   q.z=inv;
+   return q;
+ }
+ void veil();
+ void shafts();
  void poly(initializer_list<P> pts,int c){fill(pts.begin(),pts.size(),c);}
  void fill(const P* pts,int n,int c){
   double x[260],y[260];double top=H,btm=0;
   for(int i=0;i<n;i++){x[i]=W*.5+K*pts[i].x;y[i]=H*.5+K*pts[i].y;top=min(top,y[i]);btm=max(btm,y[i]);}
+  // Inverse depth is affine over each projected triangle.
+  bool test=trackDepth&&n>=3;
+  double zx=0,zy=0;
+  if(test){
+   double ax=x[1]-x[0],ay=y[1]-y[0],bx=x[2]-x[0],by=y[2]-y[0];
+   double det=ax*by-ay*bx;
+   if(abs(det)<1e-7)return;
+   double za=pts[1].z-pts[0].z,zb=pts[2].z-pts[0].z;
+   zx=(za*by-zb*ay)/det;zy=(zb*ax-za*bx)/det;
+  }
   int l=max(0,(int)ceil(top)),r=min(H,(int)ceil(btm));
   if(l>=r)return;
   struct E{double a,m;int e;}; E edges[260];int ne=0;
@@ -64,7 +85,15 @@ struct Film{
    double a=1e6,b=-1e6;
    for(int k=0;k<ne;k++)if(j>=starts[k]&&j<edges[k].e){double v=edges[k].a;a=min(a,v);b=max(b,v);edges[k].a+=edges[k].m;}
    int x0=max(0,(int)ceil(a)),x1=min(W,(int)ceil(b));
-   if(x1>x0)memset(&pix[j*W+x0],c,x1-x0);
+   if(test){
+    double inv=pts[0].z+zy*(j-y[0])+zx*(x0-x[0]);
+    for(int k=x0;k<x1;k++,inv+=zx){
+     int index=j*W+k;
+     if(inv+1e-8>=depthMap[index]){
+      depthMap[index]=inv;material[index]=c;pix[index]=c;
+     }
+    }
+   }else if(x1>x0)memset(&pix[j*W+x0],c,x1-x0);
   }
  }
  int starts[260];
@@ -72,7 +101,7 @@ struct Film{
   double x=a.x*K+W*.5,y=a.y*K+H*.5,X=b.x*K+W*.5,Y=b.y*K+H*.5;
   if((x<-w*2&&X<-w*2)||(y<-w*2&&Y<-w*2)||(x>W+w*2&&X>W+w*2)||(y>H+w*2&&Y>H+w*2))return;
   bool rev=abs(X-x)<abs(Y-y);if(rev)swap(x,y),swap(X,Y);
-  if(x>X)swap(x,X),swap(y,Y);
+  if(x>X)swap(x,X),swap(y,Y),swap(a,b);
   double m=(Y-y)/max(.001,X-x),hw=w*K*.5*sqrt(1+m*m);
   int st=rev?W:1,step=rev?1:W,M=rev?W:H;
   int end=min(rev?H:W,int(X+1));
@@ -80,7 +109,13 @@ struct Film{
    double q=y+(i-x)*m;
    int j0=max(0,int(q-hw+.5)),j1=min(M,int(q+hw+1.5));
    U *row=pix.data()+st*i;
-   for(int j=j0;j<j1;j++){int alpha=int(256*min({1.,q+hw+.5-j,j+.5+hw-q}));if(alpha>0){U &v=row[j*step];v+=((c-v)*alpha)>>8;}}
+   for(int j=j0;j<j1;j++){int alpha=int(256*min({1.,q+hw+.5-j,j+.5+hw-q}));if(alpha>0){if(trackDepth){
+     float z=mix(a.z,b.z,sat((i-x)/max(.001,X-x)));
+     int ix=i*st+j*step;
+     if(z+2e-6<depthMap[ix])continue;
+     if(alpha>90){depthMap[ix]=z;material[ix]=c;}
+    }
+    U &v=row[j*step];v+=((c-v)*alpha)>>8;}}
   }
  }
  void tri(P a,P b,P d,int c){poly({a,b,d},c);}
@@ -219,13 +254,14 @@ void Film::orbit(P o,double r,double a,double yaw,double pitch,int kind){
    if(i%48==0)flare(tip,36*zoom,251,roll);
   }
   if(i%12==0&&kind==1){
+   bool metal=trackDepth;trackDepth=false;
    for(int k=0;k<2;k++){
     P old=p(b,.82);for(int q=1;q<=16;q++){
      double f=q/16.;auto next=p(b+(k?1:-1)*(.196*f+.06*sin(f*pi)),.82-.39*sin(f*pi*.5));
      line(old,next,q%3==0?3.8:2,174);old=next;
     }
    }
-   line(p(b,.78),p(b,.24),1.8,217);
+   line(p(b,.78),p(b,.24),1.8,217);trackDepth=metal;
   }
  }
 }
@@ -294,13 +330,14 @@ void Film::drama(){
    flare(p(830-1390*k,0),103+kick*72,255,b);
   }
  }
+ trackDepth=true;
  for(double start:{74.33,136.03,163.68})if(t>=start&&t<start+2.43){
   double k=(t-start)/2.43,g=smooth((k-.48)*1.93);
   for(int i=-9;i<=9;i++){
    double a=i*.229+k*.83-1.71;
-   auto p=[&](double y,double x){return proj(P{770*sin(a)+x+(a>0?1:-1)*g*1040,y,240-435*cos(a)}.rz(-.29+.57*k+g*i*.065));};
+   auto p=[&](double y,double x){return proj(P{770*sin(a)+x*.46+(a>0?1:-1)*g*1040,y,240-435*cos(a)}.rz(-.29+.57*k+g*i*.065));};
    poly({p(-1200,-14),p(-1200,14),p(1200,14),p(1200,-14)},12);
-   line(p(-1200,8),p(1200,8),4,156);line(p(-1200,14),p(1200,14),2,244);
+   line(p(-1200,8),p(1200,8),2,156);line(p(-1200,14),p(1200,14),2,244);
    flare(p(-450+875*frac(i*.41+k),14),32,252,roll);
   }
  }
@@ -316,6 +353,7 @@ void Film::drama(){
    }
   }
  }
+ trackDepth=false;
  if((t>=108.24&&t<109.72)||(t>=113.09&&t<116.75)||(t>=185.19&&t<188.62)){
   double dt=t<110?t-108.24:t<118?t-113.09:t-185.19;
   for(int i=0;i<20;i++){
@@ -394,7 +432,11 @@ void Film::type(){
    double bow=x*x/660.;
    P local=P{x,y+arc*(bow-152),lineZ+back+bow*(tunnel?.17:.25)}
        .ry(yaw*.57+aim).rx(pitch).rz(angle*.67+tilt-roll);
-   return baseAnchor+P{0,0,rootZ}+local*size;
+   P point=baseAnchor+P{0,0,rootZ}+local*size;
+   // Dolly towards the lens through the legible portion while preserving framing.
+   double pull=duet?.28:st==10?.43:obj==6?.37:obj==1?.21:obj==8?.29:.139;
+   double focus=1.-pull*(1.-pow(travel,4));
+   return (point+P{0,0,1250})*focus-P{0,0,1250};
  };
  auto xyz=[&](double x,double y){return proj(world(x,y));};
  for(int row=0;row<1+dbl;row++){
@@ -486,6 +528,8 @@ void Film::type(){
    double ex=X.x*g.w,ey=X.y*g.w,fx=Y.x*g.h,fy=Y.y*g.h;
    int x1=max(0,int(l+min(0.,ex)+min(0.,fx))),x2=min(W,int(l+max(0.,ex)+max(0.,fx)+1));
    int y1=max(0,int(top+min(0.,ey)+min(0.,fy))),y2=min(H,int(top+max(0.,ey)+max(0.,fy)+1));
+   double dzdx=(X.z*Y.y-Y.z*X.y)*K/det;
+   double dzdy=(Y.z*X.x-X.z*Y.x)*K/det;
    int du=int(65536*Y.y/det),dv=int(-65536*X.y/det);
    bool outline=(st==3||(st==8&&i==0&&idx%2==0))&&!sub;
    // Extrude along the projected local normal. The light travels over the bevel.
@@ -502,8 +546,8 @@ void Film::type(){
            int xx=tx>>16,yy=ty>>16;
            if(unsigned(xx)>=unsigned(g.w)||unsigned(yy)>=unsigned(g.h)||g.d[xx+yy*g.w]<82)continue;
            int at=(py+oy)*W+px+ox;
-           pix[at]=tone;
-           if(py+oy+1<H)pix[at+W]=tone;
+           if(depthMap[at]<rear.z)pix[at]=tone;
+           if(py+oy+1<H&&depthMap[at+W]<rear.z)pix[at+W]=tone;
          }
        }
      }
@@ -514,6 +558,12 @@ void Film::type(){
     for(int px=x1;px<x2;px++,tx+=du,ty+=dv){
      int xx=tx>>16,yy=ty>>16;if(unsigned(xx)>=unsigned(g.w)||unsigned(yy)>=unsigned(g.h))continue;
      int a=g.d[xx+yy*g.w];if(a<30)continue;
+     float letterZ=center.z+(px-mx)*dzdx+(py-my)*dzdy;
+     int pixel=py*W+px;
+     if(depthMap[pixel]>letterZ){
+       pix[pixel]=material[pixel];
+       continue;
+     }
      int face=251;
      if(outline&&a>154)face=21;
      else if(a<120)face=a<67&&!sub&&st!=7?139:4;
@@ -529,6 +579,8 @@ void Film::type(){
       double dist=abs(progression*1.68-.33-(px*1./W-.17*(py*1./H-.5)));
       if(dist<.18)face=clamp(face-int((.18-dist)*248),148,255);
      }
+     // Contact shadow falls away from the upper-left key light.
+     if(px>11&&py>8&&depthMap[pixel-8*W-11]>letterZ)face=face*69/100;
      int alpha=int(min(1.,(a-30)*.075)*opacity*256);
      auto& dest=pix[py*W+px];dest+=((face-dest)*alpha)>>8;
     }
@@ -552,6 +604,80 @@ void Film::type(){
   }
  }
 }
+// Faceted shards and a twisted metal band occupy both sides of the lyric plane.
+void Film::veil(){
+ double speed=soft?.36:1.;
+ double a=age*speed+shot*1.71;
+ if(env==0||env==6||obj==3||obj==7||soft){
+  for(int n=0;n<12;n++){
+   double p=frac(rand1(shot*21+n)+age*speed*.27);
+   double side=n%2?1:-1;
+   double x=side*(231+rand1(n+shot*13)*565)+104*sin(a*1.7+n);
+   P center{x,(p-.5)*1660,460*cos(p*pi+1.1*n)-60};
+   double r=22+rand1(shot+n*61)*40;
+   auto q=[&](double x,double y,double z){
+    return proj(center+P{x,y,z}.ry(n+a*2.14).rz(.64*side+.5*sin(a+n))*r);
+   };
+   auto tip=q(0,-2.36,0),base=q(0,1.72,0);
+   for(int j=0;j<5;j++){
+    double b=tau*j/5,e=tau*(j+1)/5;
+    P l=q(.52*cos(b),0,.52*sin(b)),h=q(.52*cos(e),0,.52*sin(e));
+    tri(tip,l,h,clamp(int(105+98*cos(b+2.14*a+n)),7,236));
+    tri(base,h,l,clamp(int(92-81*cos(b+2.14*a+n)),9,219));
+    line(l,tip,j==0?2:1,231);line(l,h,1.35,247);
+   }
+  }
+ }
+ if((env==1||env==2||env==4)&&obj!=5&&obj!=6&&!soft){
+  auto vertex=[&](double b,double k){
+   double twist=b*3+a*2.7;
+   double r=527+16*k*cos(twist);
+   return proj(P{r*cos(b),r *.54*sin(b)+16*k*sin(twist),380*sin(b+a)+103*cos(b*2+a)}
+     .rz(.34*sin(a*.82)));
+  };
+  for(int j=0;j<180;j++){
+   double b=j*tau/180,e=(j+1)*tau/180;
+   auto l=vertex(b,-1),h=vertex(b,1),m=vertex(e,-1),n=vertex(e,1);
+   int c=clamp(int(102+97*sin(6*b+4*a)),15,211);
+   tri(l,h,m,c);tri(h,m,n,c);
+   line(l,m,2,243);line(h,n,1.4,34);
+  }
+ }
+}
+// Integrate bright regions towards the source at one eighth resolution.
+void Film::shafts(){
+ const int w=W/8,h=H/8;
+ vector<float> source(w*h),rays(w*h);
+ double x0=w*(.5+dx/1600+.21*cos(t*.91+shot));
+ double y0=h*(.43+dy/900-.27*sin(t*.64+shot));
+ for(int j=0;j<h;j++)for(int i=0;i<w;i++){
+  int k=j*8*W+i*8;
+  source[j*w+i]=max(0,(pix[k]+pix[k+4]+pix[k+W*4]+pix[k+W*4+4])/4-136);
+ }
+ for(int j=0;j<h;j++)for(int i=0;i<w;i++){
+  double sum=0;
+  for(int n=0;n<19;n++){
+   double f=.024*n;
+   int x=clamp(int(mix(i,x0,f)),0,w-1),y=clamp(int(mix(j,y0,f)),0,h-1);
+   sum+=source[y*w+x]*(1-f);
+  }
+  rays[j*w+i]=min(57.,sum*(.035+.009*kick));
+ }
+ for(int j=0;j<H;j++){
+  int y=j/8,y1=min(y+1,h-1);
+  auto at=[&](int x){return mix(rays[y*w+x],rays[y1*w+x],(j%8)*.125);};
+  double l=at(0);
+  for(int i=0;i<w;i++){
+   double r=at(min(w-1,i+1));
+   for(int k=0;k<8;k++){
+    U &v=pix[j*W+i*8+k];
+    v+=int(mix(l,r,k*.125)*(255-v)/255.);
+   }
+   l=r;
+  }
+ }
+}
+
 void Film::post(){
  int w=W/8,h=H/8;vector<int> v(w*h);
  for(int j=0;j<h;j++)for(int i=0;i<w;i++){
@@ -591,6 +717,13 @@ void Film::post(){
     for(int i=0;i<w;i++){
       sum=(sum*15)/16+max(0,int(bloom[j*w+i])-33);
       v[j*w+i]+=sum/43;
+    }
+  }
+  for(int j=0;j<h;j++){
+    double scatter=0;
+    for(int i=w-1;i>=0;i--){
+      scatter=.936*scatter+max(0,int(bloom[j*w+i])-26);
+      v[j*w+i]+=int(scatter*.037);
     }
   }
   double tear=((t<12)||(t>147.47&&t<150.95)||(t>205.7))?1:.0;
@@ -635,18 +768,23 @@ void Film::render(double T){
  zoom=mix(sh.zoom,sh.z2,z)*(1+.035*kick+.06*impulse);
  dx=sh.dx*(1-u*1.5)+sin(t*1.52)*30;dy=sh.dy*(1-u*1.7)+cos(t*2.07)*24;
  invert=(age<.061&&(shot%4==1||t>205)&&!soft)||(t>88.75&&t<93.86&&phase<.15&&int(beat)%4==1);
+ std::fill(depthMap.begin(),depthMap.end(),0.f);
  skybox();if(env==0||env==6)city();if(env==1||env==4)church();
  P at={0,0,0};double a=age*(soft?.4:1.24)+shot*1.43;
+ trackDepth=true;
  if(obj==1||obj==4||obj==6||obj==8){
   double rad=obj==8?391:obj==4?331:290;
   double ratio=(obj==4||obj==8?.39:.93);
   orbit(at,rad,a*.48,sin(a)*ratio,cos(a*.68)*ratio,obj==1?1:0);
   if(obj==6||obj==8)orbit(at,rad*1.23,-a*.63,cos(a*.84)*1.29,1.18*sin(a),2);
  }
+ trackDepth=false;
  if(obj==3||obj==7||obj==8)swarms();
  if(obj==5){
+  trackDepth=true;
   for(int j=4;j>=0;j--)orbit(P{0,0,j*467.-560*u},382,-a*.4+j*.27,sin(a)*.25,.21*cos(a+j),j%3?2:0);
  }
+ trackDepth=false;
  if(obj==2||obj==3||obj==4||obj==7||obj==8){
    double r=obj==2?497:obj==3?329:obj==4?246:obj==7?211:311;
    double depth=120*(.5-u);
@@ -684,6 +822,10 @@ void Film::render(double T){
    }
  }
  drama();debris();
+ trackDepth=true;
+ veil();
+ trackDepth=false;
+ shafts();
  if(has){
   double cx=score[idx].style==4?-.29:score[idx].style==5?.29:0;
   for(int j=0;j<H;j++){
@@ -691,21 +833,16 @@ void Film::render(double T){
    for(int i=0;i<W;i++){
     int xx=int((i-W*(.5+cx*.5))*494./W);
     int l=clamp(132-((xx*xx+yy*yy)>>9),0,131);
-    r[i]=r[i]*(256-l)>>8;
+    int at=j*W+i;
+    if(depthMap[at]>0){
+     // Preserve contrast on opaque surfaces as they approach the lens.
+     double light=sat((depthMap[at]*1250-0.75)*1.8);
+     r[i]=material[at]*(.69+.31*light);
+    }else r[i]=r[i]*(256-l)>>8;
    }
   }
   if(t>=122.38&&t<123.09){idx--;type();idx++;}
   type();
-  // A foreground flight crosses the edge of the letters on the release.
-  auto &cue=score[idx];
-  double p=(t-cue.t)/cue.dur;
-  if((obj==3||obj==7||obj==8)&&p>.56&&cue.dur>1.1&&cue.style!=10){
-    double q=(p-.56)/.44, side=idx%2?1:-1;
-    P target{side*(1120-1230*q),485-356*q,0};
-    double z=-200-573*q;
-    auto center=(target-P{dx,dy}).rz(-roll)*((1250+z)/(1250*zoom));
-    moth(center+P{0,0,z},(43+49*q)/zoom,.62*side-roll,.35+.57*sin(t*9));
-  }
  }
  post();
 }
@@ -727,4 +864,5 @@ int main(int argc,char**argv){
   for(int j=0;j<threads&&i+j<end;j++)fwrite(pool[j].rgb.data(),3,N,stdout);
   if((i-start)%(threads*20)==0)fprintf(stderr,"%d %.2f fps\n",i,(i-start+threads)/(omp_get_wtime()-t0));
  }
+ return 0;
 }
