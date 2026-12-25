@@ -53,6 +53,13 @@ struct Film{
    q.z=inv;
    return q;
  }
+ void shore();
+ int waterline() const;
+ void reflection();
+ void dial();
+ void stairs();
+ void fall();
+ void cut();
  void veil();
  void shafts();
  void poly(initializer_list<P> pts,int c){fill(pts.begin(),pts.size(),c);}
@@ -135,11 +142,13 @@ struct Film{
  }
  void drama();void skybox();void city();void church();void orbit(P,double,double,double,double,int);void moth(P,double,double,double);void swarms();void debris();void type();void post();void render(double);
 };
+#include "sets.inc"
+
 void Film::skybox(){
  double A=roll*.45,cs=cos(A),sn=sin(A),z=1.1+zoom*.24;
  double cx=dx*.61+((shot%3)-1)*100,cy=dy*.6-45;
  double R=(env==3?378:247)*z*(.91+.15*u+.05*kick);
- bool sun=env!=1&&env!=4;
+ bool sun=env!=1&&env!=4&&env!=8&&env!=9;
  const int Q=4;
  int field[H/Q+2][W/Q+2];
  for(int i=0;i<=H/Q;i++)for(int j=0;j<=W/Q;j++){
@@ -370,7 +379,7 @@ void Film::drama(){
   }
  }
  // Shatter across the cut into the next shot.
- if(rush>.22&&!soft&&shot%3==2){
+ if(rush>.22&&!soft&&(sh.t==41.23||sh.t==95.746||sh.t==177.06)){
   double q=pow(u,6);
   for(int i=0;i<16;i++){
    double a=tau*(i+.2*sin(i*7))/16+q*.61;
@@ -390,7 +399,7 @@ void Film::type(){
  double f=(s-.45),vel=dir*(soft?.52:1),extend=min(1.,dur*1.5);
  if(c.t==163.68)dir=-dir;double angle=(st==1?-.14:st==8?.083:st==4?-.075:st==5?.08:st==9?-.11:0)+f*.135*vel;
  double yaw=(st==4?-.33:st==5?.33:.0)+f*.33*vel;
- double sx=st==4?-191:st==5?191:0;
+ double sx=st==4?-171:st==5?171:0;
  double sy=st==10?149:st==9?50:st==6?0:20*sin(idx);
  double sc=.951+.151*f*vel+.027*kick;
  if(abs(c.t-163.68)<.002)sy-=37; if(duet){sc*=.62;sy+=c.t<122?-190:178;sx*=.5;angle*=.49;}
@@ -402,7 +411,34 @@ void Film::type(){
  double out=pow(sat(1-(dur-el)/min(.18,dur*.22)),3);
  double drift=(out-enter)*vel;
  int motion=(idx+st*3)%5;
- if(st==6)motion=0; if(soft&&st!=6)motion=3;
+ if(st==6)motion=0;
+ if(soft&&st!=6)motion=3;
+ bool hook=c.s.find("wanted|")!=string::npos;
+ bool edge=env==10||env==8;
+ bool count=st==6&&t>=69.59;
+ bool rap=(t>=33.73&&t<60.87)||(t>=103.17&&t<121.87);
+ if(hook){
+   // Each pair answers the previous phrase from the other side of the scene.
+   double hand=c.s.back()==','?-1.:1.;
+   motion=t<90?3:t<147?2:4;
+   sx=hand*(soft?130.:214.);
+   yaw=-hand*.29+travel*.2;
+   angle=hand*(soft?.025:.107)-.07*travel;
+   if(env==9){sx*=-1;sy+=hand*44;}
+ }
+ if(edge){motion=1;yaw=.33*sin(roll)+.23*travel;sy+=54*travel;angle=-.057*cos(roll);}
+ if(count){
+   int position=c.s[0]=='o'||c.s[0]=='O'?-1:c.s.find("two")!=string::npos?0:1;
+   sx=position*(soft?167:244);
+   sy+=position*(soft?24:-38);
+   yaw=position*.29;motion=0;
+ }
+ if(env==7){sy=st==10?-41:-83;sc*=st==10?.88:.86;angle*=.48;motion=3;}
+ if(rap&&c.t>=116.75&&c.t<121.87){
+   motion=1;angle=.12*sin(roll);yaw=.37*cos(roll);
+   sy+=58*travel;
+ }
+ if(t>=58.22&&t<59.56){sy-=32;sx=149*(c.t-58.65)*3;motion=0;angle=(c.t-58.65)*.46;}
  if(motion==0)sc*=1+enter*.75+.65*out;
  if(motion==1)sy+=drift*290;
  if(motion==2)yaw+=drift*.89;
@@ -415,13 +451,13 @@ void Film::type(){
  // Counter-roll and compensate part of the dolly in the reading zone.
  const bool tunnel=env==1||env==4, cityView=env==0||env==6;
  const double cam=atan2(sin(roll),cos(roll));
- const double tilt=duet?.01:.125*sin(cam)+.046*sin(2*cam);
+ const double tilt=duet?.01:.112*sin(cam)+.043*sin(2*cam);
  const double depth=duet?0:560*enter-375*out-86*travel;
  const double rootZ=1250*(pow(zoom,.81)-1)+depth*zoom;
- const double bendAxis=cityView?.03:tunnel?.14:.21;
+ const double bendAxis=env==7?.025:cityView||edge?.036:tunnel?.12:.19;
  const double arc=(duet?0:bendAxis)*(idx%2?1:-1);
  const double pitch=duet?0:.145*cos(t*.93)+.27*(enter-out);
- const double aim=duet?0:.24*sin(t*.94+sh.t*.47)+.24*travel;
+ const double aim=duet?0:env==7?.12*travel:.24*sin(t*.94+sh.t*.47)+.24*travel;
  const bool wideTilt=st==6||st==8||c.s=="sweater|sleeves"||c.s=="We lived in|a cage,";
  const bool threaded=!cityView&&(obj==1||obj==4||obj==6||obj==8||st==6);
  const double size=(wideTilt?.887:1.)*sc*(duet?.99:st==10?.94:.914)*clamp(pow(zoom,-.1),.91,1.1);
@@ -434,7 +470,7 @@ void Film::type(){
        .ry(yaw*.57+aim).rx(pitch).rz(angle*.67+tilt-roll);
    P point=baseAnchor+P{0,0,rootZ}+local*size;
    // Dolly towards the lens through the legible portion while preserving framing.
-   double pull=duet?.28:st==10?.43:obj==6?.37:obj==1?.21:obj==8?.29:.139;
+   double pull=duet?.31:abs(c.t-136.03)<.001?.279:env==8?.41:env==9?.27:st==10?.43:obj==6?.37:obj==1?.21:obj==8?.29:.139;
    double focus=1.-pull*(1.-pow(travel,4));
    return (point+P{0,0,1250})*focus-P{0,0,1250};
  };
@@ -475,7 +511,7 @@ void Film::type(){
     }
   }
   if(dbl&&!duet){x0+=(sub?-1:1)*vel*travel*27;base+=travel*(sub?16:-11);}
-  if(!sub&&st!=7&&st!=10&&idx%3!=0){
+  if(!sub&&st!=7&&st!=10&&!hook&&cityView&&idx%3!=0){
     double x=span*.5*xs;
     for(double d:{-1.,1.}){
      double a=base-ys*cap-.5*max(0.,h-ys*cap)*.16;
@@ -485,7 +521,7 @@ void Film::type(){
      flare(xyz(d*(x+27),a+l),16+11*kick,244,angle);
     }
   }
-  if(sub||(st==10&&!dbl)||(!dbl&&(st==7||st==2))){
+  if((sub&&!rap&&!edge&&!hook)||(st==10&&!dbl)||(!dbl&&(st==7||st==2))){
     for(int d:{-1,1}){
      double yy=base-ys*cap*.49,x=span*.5*xs+38;
      auto p=xyz(d*x,yy);
@@ -493,7 +529,7 @@ void Film::type(){
      line(xyz(d*(x+19),yy),xyz(d*(x+70+68*(1-s)),yy),1.6,229);
     }
   }
-  if(!sub&&(st==1||st==9||st==5||st==10)){
+  if(!sub&&(st==1||st==9||st==5||st==10)&&!edge&&!hook){
    double y=base+18,xx=span*xs*.5;
    tri(xyz(-xx-26,y+8),xyz(xx+25,y-10),xyz(xx*.48,y+6),202);
    line(xyz(-xx+15,y+14),xyz(xx*.76,y+4),1.7,243);
@@ -502,6 +538,9 @@ void Film::type(){
    Font& g=F[ft][(int)txt[i]];
    double x=x0+g.adv*xs*.5;x0+=xs*(g.adv+track);if(txt[i]==' ')continue;
    double fidx=(i+.5)/txt.size(),delay=dir>0?fidx:1-fidx;
+   if(rap||env==7)delay=fidx;
+   if(hook)delay=abs(2*fidx-1);
+   if(edge)delay=1-fidx;
    double v=sat((el-delay*min(.118,dur*.135))/min(.135,dur*.19));
    double q=sat((dur-el-(1-delay)*min(.072,dur*.09))/min(.099,dur*.14));
    double ap=1-sq(1-v),end=1-sq(1-q),opacity=sat(1.38*ap*end);
@@ -509,7 +548,11 @@ void Film::type(){
    double y=base-ys*cap*.5;
    double jmp=(1-ap)-(1-end);
    if(st==8||st==9)y+=sin(i*2+t*4)*ys*cap*.029;
-   y+=jmp*ys*cap*(motion==1?.21:.66)*(i%2?1:-1);
+   if(env==7)y+=ys*cap*(jmp*.49+.071*sin(fidx*5+el*3.6));
+   else if(edge)y+=jmp*ys*cap*(1.23-fidx);
+   else if(rap)y+=jmp*ys*cap*(sub?-.59:.59);
+   else if(hook)y+=jmp*ys*cap*(.52+sin(pi*fidx));
+   else y+=jmp*ys*cap*(motion==1?.21:.66)*(i%2?1:-1);
    double bend=sin(pi*(fidx-progression))*vel;
    y+=bend*(sub?5:14);
    double wr=1-(1-ap*end)*.54,hr=1+.38*abs(jmp);
@@ -531,7 +574,7 @@ void Film::type(){
    double dzdx=(X.z*Y.y-Y.z*X.y)*K/det;
    double dzdy=(Y.z*X.x-X.z*Y.x)*K/det;
    int du=int(65536*Y.y/det),dv=int(-65536*X.y/det);
-   bool outline=(st==3||(st==8&&i==0&&idx%2==0))&&!sub;
+   bool outline=st==3&&!sub;
    // Extrude along the projected local normal. The light travels over the bevel.
    if(!sub&&ft==0&&opacity>.35){
      for(int slice=4;slice>=1;slice--){
@@ -573,7 +616,7 @@ void Film::type(){
       face=clamp(261-(yy*28/g.h)-max(0,ink-174)/2,188,255);
       face=clamp(int(face-20+16*lit+42*edgeGlow+16*cos(yy*.032+roll)),154,255);
       if(a<149)face=a<137?252:131;
-      if(ink>215&&hash1(px+py*W+idx*33)%11<2)face=54;
+      if(rap&&ink>222&&hash1(px+py*W+idx*33)%11<2)face=54;
      }
      if(!outline&&a>=130&&st!=7){
       double dist=abs(progression*1.68-.33-(px*1./W-.17*(py*1./H-.5)));
@@ -608,7 +651,7 @@ void Film::type(){
 void Film::veil(){
  double speed=soft?.36:1.;
  double a=age*speed+shot*1.71;
- if(env==0||env==6||obj==3||obj==7||soft){
+ if(env==0||env==6||obj==3||(obj==7&&env!=7)){
   for(int n=0;n<12;n++){
    double p=frac(rand1(shot*21+n)+age*speed*.27);
    double side=n%2?1:-1;
@@ -664,7 +707,7 @@ void Film::shafts(){
   rays[j*w+i]=min(57.,sum*(.035+.009*kick));
  }
  for(int j=0;j<H;j++){
-  int y=j/8,y1=min(y+1,h-1);
+  int y=min(j/8,h-1),y1=min(y+1,h-1);
   auto at=[&](int x){return mix(rays[y*w+x],rays[y1*w+x],(j%8)*.125);};
   double l=at(0);
   for(int i=0;i<w;i++){
@@ -692,10 +735,27 @@ void Film::post(){
   int a=0;for(int k=-4;k<=4;k++)a+=bloom[clamp(j+k,0,h-1)*w+i]*(5-abs(k));
   v[j*w+i]=a*(soft?.047:.029);
  }
+ // Expose the analogue clock and the lake on different colour curves.
+ // Keep the last stop neutral so that type and specular light stay legible.
+ const int tide[7]={0x020712,0x0A1632,0x103F63,0x147D8F,0x55DAD5,0xFFE3B0,0xFFF9F2};
+ const int sunrise[7]={0x070813,0x17132E,0x512444,0xAE3C48,0xFD8456,0xFFDC93,0xFFFFEC};
+ const int sapphire[7]={0x03040F,0x141143,0x252BA4,0x4739DA,0xBC6CE8,0xF6BD91,0xFFFCF3};
+ const int ice[7]={0x010314,0x0B1649,0x123F97,0x098CCA,0x66CFE6,0xC0F5FF,0xFFFDF4};
+ const int night[7]={0x060611,0x160F24,0x580B26,0xAB1428,0xFF4842,0xFFB378,0xFFFFED};
+ const int* colors=palettes[pal];
+ if(env==7)colors=pal==5?sunrise:pal==4?tide:pal==1?ice:colors;
+ if(env==9&&pal==3)colors=sapphire;
+ if(env==10&&pal==0)colors=night;
+ if(t>163.67&&pal==5)colors=sunrise;
+ const int *from=env==7&&sh.t==156.42?tide:colors;
+ double dissolve=smooth(age/1.17);
+ auto stop=[&](int i,int bits){
+   return mix((from[i]>>bits)&255,(colors[i]>>bits)&255,dissolve);
+ };
  int lut[512][3];
  for(int i=-128;i<384;i++){
   double p=clamp(i*6./255,0.,5.9999);int a=p;for(int k=0;k<3;k++){
-   int n=(2-k)*8;lut[i+128][k]=int(mix(palettes[pal][a]>>n&255,palettes[pal][a+1]>>n&255,p-a));
+   int n=(2-k)*8;lut[i+128][k]=int(mix(stop(a,n),stop(a+1,n),p-a));
   }
  }
  if(rush>.065&&!soft){
@@ -726,8 +786,8 @@ void Film::post(){
       v[j*w+i]+=int(scatter*.037);
     }
   }
-  double tear=((t<12)||(t>147.47&&t<150.95)||(t>205.7))?1:.0;
- double fault=tear*.22+impulse*.72+(env==4?.14:0);
+  double tear=((t>=7.45&&t<12)||(t>147.47&&t<149.82)||(t>205.7))?1:.0;
+ double fault=env==7?0.:tear*.16+impulse*.54+(env==4?.083:0);
  double val=1.;if(t>212.8)val=sat((213.216-t)*2.404);
  int ab=round((.75+2*kick+fault*10)*K);
  vector<int> vig(W);for(int i=0;i<W;i++)vig[i]=int(30*sq((i-W*.5)/(W*.5)));
@@ -760,16 +820,38 @@ void Film::render(double T){
  sh=shots[shot];env=sh.env;obj=sh.obj;pal=sh.pal;age=t-sh.t;len=shots[shot+1].t-sh.t;u=age/len;
  idx=-1;while(idx+1<score.size()&&score[idx+1].t<=t)idx++;
  has=idx>=0&&score[idx].s!="-";soft=t>=147.45&&t<163.55;
- if(t<11.95||soft)kick*=.24;
+ if(t<11.95||soft||env==7)kick*=.24;
  impulse=exp(-age*15)*(soft?.22:1);
  rush=pow(u,7)+impulse*.35;
  double z=.52*u+.36*(1-pow(1-u,3))+.12*pow(u,6);
  roll=mix(sh.roll,sh.endroll,z)*pi/180+sin(u*pi)*.038;
  zoom=mix(sh.zoom,sh.z2,z)*(1+.035*kick+.06*impulse);
  dx=sh.dx*(1-u*1.5)+sin(t*1.52)*30;dy=sh.dy*(1-u*1.7)+cos(t*2.07)*24;
- invert=(age<.061&&(shot%4==1||t>205)&&!soft)||(t>88.75&&t<93.86&&phase<.15&&int(beat)%4==1);
+ if(env==7){
+   dx=sh.dx*(1-u*1.5)+sin(t*.73)*15;dy=0;
+   zoom=mix(sh.zoom,sh.z2,.76*u+.24*smooth(u));
+   roll=0;
+ }
+ if(t>=116.75&&t<121.87){
+   double p=(t-116.75)/5.12;
+   roll=(10+260*(p*.74+.26*p*p))*pi/180;
+   dx=115*cos(roll);dy=87*sin(roll);
+ }
+ invert=(age<.052&&(sh.t==20.19||sh.t==58.65||sh.t==95.746||sh.t==163.68||sh.t==205.76));
  std::fill(depthMap.begin(),depthMap.end(),0.f);
- skybox();if(env==0||env==6)city();if(env==1||env==4)church();
+ if(env==7){
+   // Rays sample the full canvas before the reflection is composited.
+   std::fill(pix.begin()+waterline()*W,pix.end(),0);
+   shore();
+ }
+ else{
+  skybox();
+  if(env==0||env==6)city();
+  if(env==1||env==4)church();
+  if(env==8)stairs();
+  if(env==9)dial();
+  if(env==10)fall();
+ }
  P at={0,0,0};double a=age*(soft?.4:1.24)+shot*1.43;
  trackDepth=true;
  if(obj==1||obj==4||obj==6||obj==8){
@@ -791,16 +873,19 @@ void Film::render(double T){
    P cp{obj==7?(shot%2?360.:-360.)*(1.3-u):0.,obj==7?253-499*u:cos(2*a)*37,depth};
    moth(cp,r,(-.23+.49*u)*(shot%2?1:-1),.11+.98*sq(sin((soft?1.7:3.665)*t+1.1))+.06*kick);
  }
- if((t>=178.68&&t<199.77)||(t>=88.73&&t<94.1)||(t>=27.05&&t<33.88)){
+ if((t>=178.68&&t<185.19)||(t>=91.76&&t<94.1)||(t>=27.05&&t<33.88)){
    double clock=t-178.35;
    double speed=(t<94.1?12:18);
    double r=clock*speed;
-   double spin=clock*.85+shot*1.1;
-   auto key=[&](double k,double h,double d=0.){
+   double spin=clock*.85+(t>=178.68?1.1:shot*1.1);
+   double fracture=t>=178.68?smooth((t-182.62)/2.57):0;
+   auto key=[&](double k,double h,double d,int id){
     double v=k-r,z=46*v-950;
     double a=v*.053+spin;
     double x=cos(a)*(630+h),y=sin(a)*(385+h)+60;
-    P pt=P{x,y,z+d}.rz(.33*roll);
+    double split=fracture*(.42+.95*rand1(id));
+    double fan=fracture*2.63*sin(id*5.3);
+    P pt=P{x*(1+split),y*(1+split),z+d+split*374}.rz(.33*roll+fan);
     return (pt*(1050/(1250+pt.z)))+P{dx*.32,dy*.42};
    };
    for(int i=112;i>=1;i--){
@@ -809,7 +894,7 @@ void Film::render(double T){
     int pitch=(id%7+7)%7;
     double act=exp(-sq((i-11-27*frac(beat*1.5))/2.1));
     int face=215-i*1.16+31*act;
-    auto p=[&](double a,double b,double z=0.){return key(a,b-act*36,z);};
+    auto p=[&](double a,double b,double z=0.){return key(a,b-act*36,z,id);};
     poly({p(k,-116),p(q,-116),p(q,135),p(k,135)},face);
     poly({p(k,-116),p(k,135),p(k,135,-12),p(k,-116,-12)},26);
     line(p(k,-116),p(q,-116),1.6,239);
@@ -818,10 +903,10 @@ void Film::render(double T){
      line(p(q-.27,-16,-21),p(q-.27,135,-21),1.1,98);
     }
     if(i%7==0&&act>.48)flare(p(k,-116),46,253,roll);
-    for(int h:{-173,164,197})line(key(k,h),key(k+1,h),1.3,182);
+    if(fracture<.42)for(int h:{-173,164,197})line(key(k,h,0,id),key(k+1,h,0,id),1.3,182);
    }
  }
- drama();debris();
+ drama();if(env!=7&&env!=10)debris();
  trackDepth=true;
  veil();
  trackDepth=false;
@@ -844,6 +929,8 @@ void Film::render(double T){
   if(t>=122.38&&t<123.09){idx--;type();idx++;}
   type();
  }
+ if(env==7)reflection();
+ cut();
  post();
 }
 int main(int argc,char**argv){

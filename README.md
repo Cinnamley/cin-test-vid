@@ -1,4 +1,4 @@
-# 123 · Dream IV
+# 123 · Dream V
 
 Engine dựng motion graphics C++17 cho bản thu dài 3 phút 33 giây. Mỗi khung hình được tính theo thời gian tuyệt đối. FFmpeg ghép nhạc từ MP3 trên máy bạn.
 
@@ -42,3 +42,18 @@ Kiểm thử thứ tự che khuất mà không cần nhạc hoặc phông chữ 
 ```bash
 g++ -std=c++17 -O2 -fopenmp test_depth.cpp -o /tmp/check-depth && /tmp/check-depth
 ```
+
+## Dựng cảnh trong Dream V
+
+Tệp sets.inc chứa bốn môi trường mới. Trong camera.txt, cột đầu tiên đặt thời điểm cắt cảnh và cột thứ hai chọn môi trường.
+
+| Mã | Cảnh | Mốc xem thử |
+| --- | --- | --- |
+| 7 | Mặt hồ phản chiếu chữ và bầu trời, chuyển từ xanh sang màu bình minh | 02:30–02:44 |
+| 8 | Hai cầu thang xoắn quanh trục sáng, có kiểm tra độ sâu | 01:07–01:11 |
+| 9 | Mặt đồng hồ kính màu, kim chạy theo nhịp | 00:00–00:07 |
+| 10 | Nhìn dọc khoảng trống giữa các tòa nhà | 01:56–02:02 |
+
+Hàm cut trong sets.inc đặt các chuyển cảnh theo thời gian tuyệt đối. Đoạn piano tách phím trong film.cpp bắt đầu ở 03:02.62. Trong timing.py, bảng cuts tách 18 câu thành các cụm ngắn ở mốc phụ. Mọi mốc chính và thứ tự từ vẫn bám theo score.txt.
+
+Sau khi thay đổi cảnh, chạy `python3 test_edit.py` để kiểm tra dòng thời gian và dựng thử từng môi trường. Cần các gói dựng đã liệt kê ở trên. Chương trình thử dùng thư mục tạm, không cần MP3.

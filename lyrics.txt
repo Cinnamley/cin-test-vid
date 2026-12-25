@@ -9,22 +9,32 @@
 23.620 10 1 2 3
 25.330 10 THE LONGEST|DREAM
 27.050 0 -
-33.730 8 (Yuh!) I knew some day,|I'd be stabbed in the back
-35.730 2 But I couldn't imagine|that it'd be you
+33.730 8 (Yuh!) I knew|some day,
+35.020 1 I'd be stabbed|in the back
+35.730 2 But I couldn't|imagine
+36.820 2 that it'd be|you
 37.780 4 I took my shovel out|straight to the back
-39.270 1 And I didn't dig one grave,|you see, I dug two
+39.270 1 And I didn't dig|one grave,
+40.420 0 you see, I dug|two
 41.230 8 Your two cents|too much
 41.970 5 The tools are|too fine
 42.820 4 You swing|against me
 43.560 1 The sword got|two sides
-44.300 9 I grip on you|like I grip my Blåhaj
-46.270 0 Your face turns blue|and I think of new times
-47.940 8 Pushed me to the edge,|now we both off the cliff
-49.560 2 Maybe we fly|or end up in abyss
+44.300 9 I grip|on you
+45.230 9 like I grip my|Blåhaj
+46.270 0 Your face|turns blue
+47.080 1 and I think of|new times
+47.940 8 Pushed me to|the edge,
+48.730 4 now we both|off the cliff
+49.560 2 Maybe we|fly
+50.300 2 or end up|in abyss
 51.460 5 All of these problems|across my mind
-53.020 1 The world is a|fucked up place sometimes
-54.900 0 There's 13 reasons|why we should be done
-56.340 9 Now let's create problems,|one hundred and one
+53.020 1 The world is a
+53.750 8 fucked up place|sometimes
+54.900 0 There's 13|reasons
+55.660 5 why we should|be done
+56.340 9 Now let's create|problems,
+57.340 1 one hundred|and one
 58.220 3 Pain,
 58.650 1 pain,
 59.080 8 pain,
@@ -55,17 +65,25 @@
 95.317 6 three,
 95.746 8 jump
 97.120 0 -
-103.170 4 I got punch drunk|off your spit
+103.170 4 I got|punch drunk
+104.060 8 off your|spit
 104.730 8 Too bad it's|come to blows
 106.340 0 One, two, three meals|off my skin
 108.240 2 A diet|for the crows
-109.720 9 My hide is your shield|just to hide from the weather
-111.370 1 We came in as one,|now we dying together
-113.090 0 Denying my feathers,|I'm peacocking, boo
-114.500 8 Left a crack in my head,|now, I'm coming to roost
-116.750 4 On three, let's jump|off the roof (What?)
-118.410 5 On three, let's jump|off the roof (What?)
-120.280 1 On three, let's jump|off the roof (What?)
+109.720 9 My hide is|your shield
+110.510 4 just to hide|from the weather
+111.370 1 We came in|as one,
+112.240 5 now we dying|together
+113.090 0 Denying my|feathers,
+113.830 9 I'm peacocking,|boo
+114.500 8 Left a crack|in my head,
+115.650 1 now, I'm coming|to roost
+116.750 4 On three,
+117.400 1 let's jump|off the roof (What?)
+118.410 5 On three,
+119.100 8 let's jump|off the roof (What?)
+120.280 1 On three,
+120.930 0 let's jump|off the roof (What?)
 121.870 8 On three, let's jump|off the roof
 122.380 5 Hold onto my
 123.700 1 torn-up
